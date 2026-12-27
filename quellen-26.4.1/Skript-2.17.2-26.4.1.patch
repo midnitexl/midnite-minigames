@@ -1,0 +1,836 @@
+diff --git a/.github/workflows/java-21-builds.yml b/.github/workflows/java-21-builds.yml
+index d820f8b..4b663dd 100644
+--- a/.github/workflows/java-21-builds.yml
++++ b/.github/workflows/java-21-builds.yml
+@@ -13,9 +13,9 @@ jobs:
+         if: "! contains(toJSON(github.event.commits.*.message), '[ci skip]')"
+         uses: ./.github/workflows/parallelize-tests.yml
+         with:
+-            environments: 1.21.5,1.21.8,1.21.10,1.21.11
++            environments: 1.21.8,1.21.10,1.21.11
+             java_version: 21
+-            parallel_jobs: 2
++            parallel_jobs: 1
+ 
+     build:
+         name: ${{ matrix.display }}
+diff --git a/.github/workflows/junit-21-builds.yml b/.github/workflows/junit-21-builds.yml
+index 2a1191f..ba09bf9 100644
+--- a/.github/workflows/junit-21-builds.yml
++++ b/.github/workflows/junit-21-builds.yml
+@@ -13,9 +13,9 @@ jobs:
+         if: "! contains(toJSON(github.event.commits.*.message), '[ci skip]')"
+         uses: ./.github/workflows/parallelize-tests.yml
+         with:
+-            environments: 1.21.5,1.21.8,1.21.10,1.21.11
++            environments: 1.21.8,1.21.10,1.21.11
+             java_version: 21
+-            parallel_jobs: 2
++            parallel_jobs: 1
+ 
+     build:
+         name: ${{ matrix.display }}
+diff --git a/src/main/java/ch/njol/skript/bukkitutil/ItemUtils.java b/src/main/java/ch/njol/skript/bukkitutil/ItemUtils.java
+index cd2fdfd..1d26b31 100644
+--- a/src/main/java/ch/njol/skript/bukkitutil/ItemUtils.java
++++ b/src/main/java/ch/njol/skript/bukkitutil/ItemUtils.java
+@@ -4,9 +4,6 @@ import ch.njol.skript.Skript;
+ import ch.njol.skript.aliases.ItemType;
+ import ch.njol.skript.util.slot.Slot;
+ import com.destroystokyo.paper.profile.PlayerProfile;
+-import com.mojang.brigadier.StringReader;
+-import com.mojang.brigadier.exceptions.CommandSyntaxException;
+-import io.papermc.paper.command.brigadier.argument.ArgumentTypes;
+ import org.bukkit.Bukkit;
+ import org.bukkit.Material;
+ import org.bukkit.OfflinePlayer;
+@@ -45,9 +42,9 @@ public class ItemUtils {
+ 		// use the same one as the stack to be safe (likely needed for obtaining correct item meta)
+ 		data = itemStack.getType().getKey() + data;
+ 		try {
+-			ItemStack parsed = ArgumentTypes.itemStack().parse(new StringReader(data));
++			ItemStack parsed = Bukkit.getItemFactory().createItemStack(data);
+ 			itemStack.setItemMeta(parsed.getItemMeta());
+-		} catch (CommandSyntaxException e) {
++		} catch (IllegalArgumentException e) {
+ 			throw Skript.exception(e, "Failed to apply component data to ItemStack");
+ 		}
+ 	}
+diff --git a/src/main/java/ch/njol/skript/expressions/ExprBlockSound.java b/src/main/java/ch/njol/skript/expressions/ExprBlockSound.java
+index 1626f15..1405e39 100644
+--- a/src/main/java/ch/njol/skript/expressions/ExprBlockSound.java
++++ b/src/main/java/ch/njol/skript/expressions/ExprBlockSound.java
+@@ -1,5 +1,6 @@
+ package ch.njol.skript.expressions;
+ 
++import ch.njol.skript.Skript;
+ import ch.njol.skript.aliases.ItemType;
+ import ch.njol.skript.bukkitutil.SoundUtils;
+ import ch.njol.skript.doc.Description;
+diff --git a/src/main/java/ch/njol/skript/util/BlockStateBlock.java b/src/main/java/ch/njol/skript/util/BlockStateBlock.java
+index 7240274..dd6c777 100644
+--- a/src/main/java/ch/njol/skript/util/BlockStateBlock.java
++++ b/src/main/java/ch/njol/skript/util/BlockStateBlock.java
+@@ -2,7 +2,6 @@ package ch.njol.skript.util;
+ 
+ import ch.njol.skript.Skript;
+ import ch.njol.skript.bukkitutil.block.BlockCompat;
+-import com.destroystokyo.paper.block.BlockSoundGroup;
+ import org.bukkit.Bukkit;
+ import org.bukkit.Chunk;
+ import org.bukkit.FluidCollisionMode;
+@@ -471,12 +470,6 @@ public class BlockStateBlock implements Block {
+ 		return state.getBlock().getBoundingBox();
+ 	}
+ 
+-	@Override
+-	@SuppressWarnings("removal")
+-	public BlockSoundGroup getSoundGroup() {
+-		return state.getBlock().getSoundGroup();
+-	}
+-
+ 	@Override
+ 	public @NotNull SoundGroup getBlockSoundGroup() {
+ 		return state.getBlock().getBlockSoundGroup();
+diff --git a/src/main/java/ch/njol/skript/util/DelayedChangeBlock.java b/src/main/java/ch/njol/skript/util/DelayedChangeBlock.java
+index f491628..1373a15 100644
+--- a/src/main/java/ch/njol/skript/util/DelayedChangeBlock.java
++++ b/src/main/java/ch/njol/skript/util/DelayedChangeBlock.java
+@@ -2,7 +2,6 @@ package ch.njol.skript.util;
+ 
+ import ch.njol.skript.Skript;
+ import ch.njol.skript.bukkitutil.block.BlockCompat;
+-import com.destroystokyo.paper.block.BlockSoundGroup;
+ import org.bukkit.Bukkit;
+ import org.bukkit.Chunk;
+ import org.bukkit.FluidCollisionMode;
+@@ -452,12 +451,6 @@ public class DelayedChangeBlock implements Block {
+ 		return block.getBoundingBox();
+ 	}
+ 
+-	@Override
+-	@SuppressWarnings("removal")
+-	public BlockSoundGroup getSoundGroup() {
+-		return block.getSoundGroup();
+-	}
+-
+ 	@Override
+ 	public @NotNull SoundGroup getBlockSoundGroup() {
+ 		return block.getBlockSoundGroup();
+diff --git a/src/main/java/org/skriptlang/skript/bukkit/command/custom/ScriptCommandRegistrar.java b/src/main/java/org/skriptlang/skript/bukkit/command/custom/ScriptCommandRegistrar.java
+index 02854f8..0af4259 100644
+--- a/src/main/java/org/skriptlang/skript/bukkit/command/custom/ScriptCommandRegistrar.java
++++ b/src/main/java/org/skriptlang/skript/bukkit/command/custom/ScriptCommandRegistrar.java
+@@ -7,6 +7,7 @@ import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
+ import org.bukkit.Bukkit;
+ import org.bukkit.command.Command;
+ import org.bukkit.command.CommandMap;
++import org.bukkit.entity.Player;
+ import org.bukkit.help.GenericCommandHelpTopic;
+ import org.bukkit.help.HelpMap;
+ import org.bukkit.help.HelpTopic;
+@@ -47,7 +48,6 @@ public final class ScriptCommandRegistrar {
+ 	private static @Nullable MethodHandle SET_VALID;
+ 	private static @Nullable MethodHandle INVALIDATE;
+ 	private static @Nullable MethodHandle REMOVE_COMMAND;
+-	private static @Nullable MethodHandle SYNC_COMMANDS;
+ 
+ 	private static final SkriptIndexHelpTopic indexHelpTopic = new SkriptIndexHelpTopic();
+ 
+@@ -85,7 +85,6 @@ public final class ScriptCommandRegistrar {
+ 				Class<?> rootClass = commandRegistrar.getDispatcher().getRoot().getClass();
+ 				REMOVE_COMMAND = MethodHandles.privateLookupIn(rootClass, lookup)
+ 					.findVirtual(rootClass, "removeCommand", MethodType.methodType(void.class, String.class));
+-				SYNC_COMMANDS = lookup.findVirtual(Bukkit.getServer().getClass(), "syncCommands", MethodType.methodType(void.class));
+ 			} catch (NoSuchMethodException | IllegalAccessException e) {
+ 				useSafeReload = true;
+ 			}
+@@ -123,13 +122,13 @@ public final class ScriptCommandRegistrar {
+ 			Bukkit.reloadData();
+ 			return;
+ 		}
+-		assert SET_VALID != null && INVALIDATE != null && SYNC_COMMANDS != null;
++		assert SET_VALID != null && INVALIDATE != null;
+ 
+ 		try {
+ 			SET_VALID.invoke(commandRegistrar);
+ 			processRegistrationSet();
+ 			INVALIDATE.invoke(commandRegistrar);
+-			SYNC_COMMANDS.invoke(Bukkit.getServer());
++			syncClientCommands();
+ 		} catch (Throwable e) {
+ 			throw Skript.exception(e);
+ 		}
+@@ -239,7 +238,7 @@ public final class ScriptCommandRegistrar {
+ 			Bukkit.reloadData();
+ 			return;
+ 		}
+-		assert SET_VALID != null && INVALIDATE != null && REMOVE_COMMAND != null && SYNC_COMMANDS != null;
++		assert SET_VALID != null && INVALIDATE != null && REMOVE_COMMAND != null;
+ 
+ 		try {
+ 			SET_VALID.invoke(commandRegistrar);
+@@ -258,7 +257,7 @@ public final class ScriptCommandRegistrar {
+ 
+ 			PENDING_UNREGISTRATIONS.clear();
+ 			INVALIDATE.invoke(commandRegistrar);
+-			SYNC_COMMANDS.invoke(Bukkit.getServer());
++			syncClientCommands();
+ 		} catch (Throwable e) {
+ 			throw Skript.exception(e);
+ 		}
+@@ -283,6 +282,19 @@ public final class ScriptCommandRegistrar {
+ 		return Set.copyOf(REGISTERED_COMMANDS.keySet());
+ 	}
+ 
++	private static void syncClientCommands() {
++		if (!Skript.getInstance().isEnabled()) {
++			return;
++		}
++		// we delay to the next tick to prevent updating from happening given there may be further modification this tick
++		// i.e., in the case of a script reload
++		Bukkit.getScheduler().runTask(plugin, () -> {
++			for (Player player : Bukkit.getOnlinePlayers()) {
++				player.updateCommands();
++			}
++		});
++	}
++
+ 	/**
+ 	 * Utility index help topic to replace the help topic for Skript itself.
+ 	 */
+diff --git a/src/main/java/org/skriptlang/skript/bukkit/itemcomponents/equippable/EquippableWrapper.java b/src/main/java/org/skriptlang/skript/bukkit/itemcomponents/equippable/EquippableWrapper.java
+index c71dc7a..4ca0564 100644
+--- a/src/main/java/org/skriptlang/skript/bukkit/itemcomponents/equippable/EquippableWrapper.java
++++ b/src/main/java/org/skriptlang/skript/bukkit/itemcomponents/equippable/EquippableWrapper.java
+@@ -10,15 +10,20 @@ import io.papermc.paper.registry.RegistryKey;
+ import io.papermc.paper.registry.set.RegistryKeySet;
+ import net.kyori.adventure.key.Key;
+ import org.bukkit.Registry;
++import org.bukkit.Sound;
+ import org.bukkit.entity.EntityType;
+ import org.bukkit.inventory.EquipmentSlot;
+ import org.bukkit.inventory.ItemStack;
++import org.jetbrains.annotations.ApiStatus;
+ import org.jetbrains.annotations.Nullable;
+ import org.skriptlang.skript.bukkit.itemcomponents.ComponentUtils;
+ import org.skriptlang.skript.bukkit.itemcomponents.ComponentWrapper;
+ 
+-import java.lang.reflect.Method;
++import java.lang.invoke.MethodHandle;
++import java.lang.invoke.MethodHandles;
++import java.lang.invoke.MethodType;
+ import java.util.Collection;
++import java.util.function.Consumer;
+ 
+ /**
+  * A {@link ComponentWrapper} for getting and setting data on an {@link Equippable} component.
+@@ -26,26 +31,44 @@ import java.util.Collection;
+ @SuppressWarnings("UnstableApiUsage")
+ public class EquippableWrapper extends ComponentWrapper<Equippable, Builder> {
+ 
+-	private static final boolean HAS_MODEL_METHOD = Skript.methodExists(Equippable.class, "model");
+-	private static final @Nullable Method COMPONENT_MODEL_METHOD;
+-	private static final @Nullable Method BUILDER_MODEL_METHOD;
+-
+ 	public static final boolean HAS_EQUIP_ON_INTERACT = Skript.methodExists(Equippable.class, "equipOnInteract");
+ 	public static final boolean HAS_CAN_BE_SHEARED = Skript.methodExists(Equippable.class, "canBeSheared");
+ 	public static final boolean HAS_SHEAR_SOUND = Skript.methodExists(Equippable.class, "shearSound");
+ 
++	// null on 26.4+
++	private static final @Nullable MethodHandle LEGACY_GET_EQUIP_SOUND;
++	private static final @Nullable MethodHandle LEGACY_SET_EQUIP_SOUND;
++	private static final @Nullable MethodHandle LEGACY_GET_SHEAR_SOUND;
++	private static final @Nullable MethodHandle LEGACY_SET_SHEAR_SOUND;
++
+ 	static {
+-		// Paper changed '#model' to '#assetId' in 1.21.4
+-		Method componentModelMethod = null;
+-		Method builderModelMethod = null;
+-		if (HAS_MODEL_METHOD) {
++		MethodHandle legacyGetEquipSound = null;
++		MethodHandle legacySetEquipSound = null;
++		MethodHandle legacyGetShearSound = null;
++		MethodHandle legacySetShearSound = null;
++		if (Skript.methodExists(Equippable.Builder.class, "equipSound", Key.class)) {
+ 			try {
+-				componentModelMethod = Equippable.class.getDeclaredMethod("model");
+-				builderModelMethod = Equippable.Builder.class.getDeclaredMethod("model", Key.class);
+-			} catch (NoSuchMethodException ignored) {}
++				MethodHandles.Lookup lookup = MethodHandles.lookup();
++				//noinspection JavaLangInvokeHandleSignature
++				legacyGetEquipSound = lookup.findVirtual(Equippable.class, "equipSound",
++					MethodType.methodType(Key.class));
++				//noinspection JavaLangInvokeHandleSignature
++				legacySetEquipSound = lookup.findVirtual(Equippable.Builder.class, "equipSound",
++					MethodType.methodType(Equippable.Builder.class, Key.class));
++				//noinspection JavaLangInvokeHandleSignature
++				legacyGetShearSound = lookup.findVirtual(Equippable.class, "shearSound",
++					MethodType.methodType(Key.class));
++				//noinspection JavaLangInvokeHandleSignature
++				legacySetShearSound = lookup.findVirtual(Equippable.Builder.class, "shearSound",
++					MethodType.methodType(Equippable.Builder.class, Key.class));
++			} catch (NoSuchMethodException | IllegalAccessException e) {
++				Skript.exception(e, "Failed to load legacy equippable component sounds support.");
++			}
+ 		}
+-		COMPONENT_MODEL_METHOD = componentModelMethod;
+-		BUILDER_MODEL_METHOD = builderModelMethod;
++		LEGACY_GET_EQUIP_SOUND = legacyGetEquipSound;
++		LEGACY_SET_EQUIP_SOUND = legacySetEquipSound;
++		LEGACY_GET_SHEAR_SOUND = legacyGetShearSound;
++		LEGACY_SET_SHEAR_SOUND = legacySetShearSound;
+ 	}
+ 
+ 	public EquippableWrapper(ItemStack itemStack) {
+@@ -113,9 +136,9 @@ public class EquippableWrapper extends ComponentWrapper<Equippable, Builder> {
+ 			.cameraOverlay(base.cameraOverlay())
+ 			.damageOnHurt(base.damageOnHurt())
+ 			.dispensable(base.dispensable())
+-			.equipSound(base.equipSound())
+-			.swappable(base.swappable());
+-		setAssetId(builder, getAssetId());
++			.swappable(base.swappable())
++			.assetId(base.assetId());
++		setEquipSound(builder, getEquipSound(base));
+ 		if (HAS_EQUIP_ON_INTERACT) {
+ 			builder.equipOnInteract(base.equipOnInteract());
+ 		}
+@@ -123,7 +146,7 @@ public class EquippableWrapper extends ComponentWrapper<Equippable, Builder> {
+ 			builder.canBeSheared(base.canBeSheared());
+ 		}
+ 		if (HAS_SHEAR_SOUND) {
+-			builder.shearSound(base.shearSound());
++			setShearSound(builder, getShearSound(base));
+ 		}
+ 		return builder.build();
+ 	}
+@@ -153,18 +176,20 @@ public class EquippableWrapper extends ComponentWrapper<Equippable, Builder> {
+ 	/**
+ 	 * Updates the model/assetId of this {@link EquippableWrapper} with {@code key}.
+ 	 * @param key The {@link Key} to set to.
++	 * @deprecated Use {@link Equippable.Builder#assetId(Key)} with {@link #editBuilder(Consumer)}.
+ 	 */
++	@Deprecated(forRemoval = true, since = "INSERT VERSION")
+ 	public void setAssetId(Key key) {
+-		Builder builder = getBuilder();
+-		setAssetId(builder, key);
+-		applyBuilder(builder);
++		editBuilder(builder -> builder.assetId(key));
+ 	}
+ 
+ 	/**
+ 	 * Returns the model/assetId {@link Key} of this {@link EquippableWrapper}.
++	 * @deprecated Use {@link Equippable#assetId()} with {@link #getComponent()}.
+ 	 */
++	@Deprecated(forRemoval = true, since = "INSERT VERSION")
+ 	public Key getAssetId() {
+-		return getAssetId(getComponent());
++		return getComponent().assetId();
+ 	}
+ 
+ 	/**
+@@ -176,6 +201,64 @@ public class EquippableWrapper extends ComponentWrapper<Equippable, Builder> {
+ 		);
+ 	}
+ 
++	@ApiStatus.Internal
++	public static @Nullable Object getEquipSound(Equippable equippable) {
++		if (LEGACY_GET_EQUIP_SOUND == null) {
++			return equippable.equipSound();
++		}
++		try {
++			return (Key) LEGACY_GET_EQUIP_SOUND.invoke(equippable);
++		} catch (Throwable e) {
++			Skript.exception("Failed to obtain legacy equippable component equip sound");
++			return null;
++		}
++	}
++
++	@ApiStatus.Internal
++	public static void setEquipSound(Equippable.Builder builder, @Nullable Object equipSound) {
++		if (LEGACY_SET_EQUIP_SOUND == null) {
++			builder.equipSound((Sound) equipSound);
++		} else {
++			if (equipSound instanceof Sound sound) {
++				equipSound = Registry.SOUND_EVENT.getKey(sound);
++			}
++			try {
++				LEGACY_SET_EQUIP_SOUND.invoke(builder, equipSound);
++			} catch (Throwable e) {
++				Skript.exception("Failed to set equippable component's equip sound.");
++			}
++		}
++	}
++
++	@ApiStatus.Internal
++	public static @Nullable Object getShearSound(Equippable equippable) {
++		if (LEGACY_GET_SHEAR_SOUND == null) {
++			return equippable.shearSound();
++		}
++		try {
++			return (Key) LEGACY_GET_SHEAR_SOUND.invoke(equippable);
++		} catch (Throwable e) {
++			Skript.exception("Failed to obtain legacy equippable component shear sound");
++			return null;
++		}
++	}
++
++	@ApiStatus.Internal
++	public static void setShearSound(Equippable.Builder builder, @Nullable Object shearSound) {
++		if (LEGACY_SET_SHEAR_SOUND == null) {
++			builder.shearSound((Sound) shearSound);
++		} else {
++			if (shearSound instanceof Sound sound) {
++				shearSound = Registry.SOUND_EVENT.getKey(sound);
++			}
++			try {
++				LEGACY_SET_SHEAR_SOUND.invoke(builder, shearSound);
++			} catch (Throwable e) {
++				Skript.exception("Failed to set equippable component's shear sound.");
++			}
++		}
++	}
++
+ 	/**
+ 	 * Returns the model/assetId {@link Key} of {@code component}.
+ 	 * <p>
+@@ -184,14 +267,10 @@ public class EquippableWrapper extends ComponentWrapper<Equippable, Builder> {
+ 	 * </p>
+ 	 * @param component The {@link Equippable} component to retrieve.
+ 	 * @return The {@link Key}.
++	 * @deprecated Skript no longer supports versions older than 1.21.4. Use {@link Equippable#assetId()}.
+ 	 */
++	@Deprecated(forRemoval = true, since = "INSERT VERSION")
+ 	public static Key getAssetId(Equippable component) {
+-		if (HAS_MODEL_METHOD) {
+-			assert COMPONENT_MODEL_METHOD != null;
+-			try {
+-				return (Key) COMPONENT_MODEL_METHOD.invoke(component);
+-			} catch (Exception ignored) {}
+-		}
+ 		return component.assetId();
+ 	}
+ 
+@@ -204,17 +283,11 @@ public class EquippableWrapper extends ComponentWrapper<Equippable, Builder> {
+ 	 * @param builder The {@link Builder} to update.
+ 	 * @param key The {@link Key} to set to.
+ 	 * @return {@code builder}.
++	 * @deprecated Skript no longer supports versions older than 1.21.4. Use {@link Builder#assetId(Key)}.
+ 	 */
++	@Deprecated(forRemoval = true, since = "INSERT VERSION")
+ 	public static Builder setAssetId(Builder builder, Key key) {
+-		if (HAS_MODEL_METHOD) {
+-			assert BUILDER_MODEL_METHOD != null;
+-			try {
+-				BUILDER_MODEL_METHOD.invoke(builder, key);
+-			} catch (Exception ignored) {}
+-		} else {
+-			builder.assetId(key);
+-		}
+-		return builder;
++		return builder.assetId(key);
+ 	}
+ 
+ 	/**
+diff --git a/src/main/java/org/skriptlang/skript/bukkit/itemcomponents/equippable/elements/expressions/ExprEquipCompEquipSound.java b/src/main/java/org/skriptlang/skript/bukkit/itemcomponents/equippable/elements/expressions/ExprEquipCompEquipSound.java
+index 7cd6aad..4e280f0 100644
+--- a/src/main/java/org/skriptlang/skript/bukkit/itemcomponents/equippable/elements/expressions/ExprEquipCompEquipSound.java
++++ b/src/main/java/org/skriptlang/skript/bukkit/itemcomponents/equippable/elements/expressions/ExprEquipCompEquipSound.java
+@@ -38,7 +38,14 @@ public class ExprEquipCompEquipSound extends SimplePropertyExpression<Equippable
+ 
+ 	@Override
+ 	public @Nullable String convert(EquippableWrapper wrapper) {
+-		return wrapper.getComponent().equipSound().toString();
++		Object equipSound = EquippableWrapper.getEquipSound(wrapper.getComponent());
++		Key key;
++		if (equipSound instanceof Sound sound) {
++			key = Registry.SOUND_EVENT.getKey(sound);
++		} else {
++			key = (Key) equipSound;
++		}
++		return key == null ? null : key.toString();
+ 	}
+ 
+ 	@Override
+@@ -50,7 +57,7 @@ public class ExprEquipCompEquipSound extends SimplePropertyExpression<Equippable
+ 
+ 	@Override
+ 	public void change(Event event, Object @Nullable [] delta, ChangeMode mode) {
+-		Sound enumSound = null;
++		Sound enumSound;
+ 		if (delta != null) {
+ 			String soundString = (String) delta[0];
+ 			enumSound = SoundUtils.getSound(soundString);
+@@ -58,15 +65,12 @@ public class ExprEquipCompEquipSound extends SimplePropertyExpression<Equippable
+ 				error("Could not find a sound with the id '" + soundString + "'.");
+ 				return;
+ 			}
+-		}
+-		Key key;
+-		if (enumSound != null) {
+-			key = Registry.SOUNDS.getKey(enumSound);
+ 		} else {
+-			key = null;
++			enumSound = null;
++		}
++		for (EquippableWrapper wrapper : getExpr().getArray(event)) {
++			wrapper.editBuilder(builder -> EquippableWrapper.setEquipSound(builder, enumSound));
+ 		}
+-
+-		getExpr().stream(event).forEach(wrapper -> wrapper.editBuilder(builder -> builder.equipSound(key)));
+ 	}
+ 
+ 	@Override
+diff --git a/src/main/java/org/skriptlang/skript/bukkit/itemcomponents/equippable/elements/expressions/ExprEquipCompModel.java b/src/main/java/org/skriptlang/skript/bukkit/itemcomponents/equippable/elements/expressions/ExprEquipCompModel.java
+index 1ce9d58..7767f91 100644
+--- a/src/main/java/org/skriptlang/skript/bukkit/itemcomponents/equippable/elements/expressions/ExprEquipCompModel.java
++++ b/src/main/java/org/skriptlang/skript/bukkit/itemcomponents/equippable/elements/expressions/ExprEquipCompModel.java
+@@ -41,7 +41,7 @@ public class ExprEquipCompModel extends SimplePropertyExpression<EquippableWrapp
+ 
+ 	@Override
+ 	public @Nullable String convert(EquippableWrapper wrapper) {
+-		Key key = wrapper.getAssetId();
++		Key key = wrapper.getComponent().assetId();
+ 		return key == null ? null : key.toString();
+ 	}
+ 
+@@ -54,15 +54,18 @@ public class ExprEquipCompModel extends SimplePropertyExpression<EquippableWrapp
+ 
+ 	@Override
+ 	public void change(Event event, Object @Nullable [] delta, ChangeMode mode) {
+-		NamespacedKey key = null;
++		NamespacedKey key;
+ 		if (delta != null && delta[0] instanceof String string) {
+ 			key = NamespacedUtils.checkValidationAndSend(string, this);
+ 			if (key == null)
+ 				return;
++		} else {
++			key = null;
+ 		}
+-		NamespacedKey finalKey = key;
+ 
+-		getExpr().stream(event).forEach(wrapper -> wrapper.setAssetId(finalKey));
++		for (EquippableWrapper wrapper : getExpr().getArray(event)) {
++			wrapper.editBuilder(builder -> builder.assetId(key));
++		}
+ 	}
+ 
+ 	@Override
+diff --git a/src/main/java/org/skriptlang/skript/bukkit/itemcomponents/equippable/elements/expressions/ExprEquipCompShearSound.java b/src/main/java/org/skriptlang/skript/bukkit/itemcomponents/equippable/elements/expressions/ExprEquipCompShearSound.java
+index 2226151..2a54b97 100644
+--- a/src/main/java/org/skriptlang/skript/bukkit/itemcomponents/equippable/elements/expressions/ExprEquipCompShearSound.java
++++ b/src/main/java/org/skriptlang/skript/bukkit/itemcomponents/equippable/elements/expressions/ExprEquipCompShearSound.java
+@@ -40,7 +40,14 @@ public class ExprEquipCompShearSound extends SimplePropertyExpression<Equippable
+ 
+ 	@Override
+ 	public @Nullable String convert(EquippableWrapper wrapper) {
+-		return wrapper.getComponent().shearSound().toString();
++		Object shearSound = EquippableWrapper.getShearSound(wrapper.getComponent());
++		Key key;
++		if (shearSound instanceof Sound sound) {
++			key = Registry.SOUND_EVENT.getKey(sound);
++		} else {
++			key = (Key) shearSound;
++		}
++		return key == null ? null : key.toString();
+ 	}
+ 
+ 	@Override
+@@ -52,7 +59,7 @@ public class ExprEquipCompShearSound extends SimplePropertyExpression<Equippable
+ 
+ 	@Override
+ 	public void change(Event event, Object @Nullable [] delta, ChangeMode mode) {
+-		Sound enumSound = null;
++		Sound enumSound;
+ 		if (delta != null) {
+ 			String soundString = (String) delta[0];
+ 			enumSound = SoundUtils.getSound(soundString);
+@@ -60,15 +67,12 @@ public class ExprEquipCompShearSound extends SimplePropertyExpression<Equippable
+ 				error("Could not find a sound with the id '" + soundString + "'.");
+ 				return;
+ 			}
+-		}
+-		Key key;
+-		if (enumSound != null) {
+-			key = Registry.SOUNDS.getKey(enumSound);
+ 		} else {
+-			key = null;
++			enumSound = null;
++		}
++		for (EquippableWrapper wrapper : getExpr().getArray(event)) {
++			wrapper.editBuilder(builder -> EquippableWrapper.setShearSound(builder, enumSound));
+ 		}
+-
+-		getExpr().stream(event).forEach(wrapper -> wrapper.editBuilder(builder -> builder.shearSound(key)));
+ 	}
+ 
+ 	@Override
+diff --git a/src/main/java/org/skriptlang/skript/bukkit/loottables/LootContextWrapper.java b/src/main/java/org/skriptlang/skript/bukkit/loottables/LootContextWrapper.java
+index 35aa234..04c16c7 100644
+--- a/src/main/java/org/skriptlang/skript/bukkit/loottables/LootContextWrapper.java
++++ b/src/main/java/org/skriptlang/skript/bukkit/loottables/LootContextWrapper.java
+@@ -1,5 +1,7 @@
+ package org.skriptlang.skript.bukkit.loottables;
+ 
++import ch.njol.skript.Skript;
++import io.papermc.paper.loot.LootContextKeys;
+ import org.bukkit.Location;
+ import org.bukkit.entity.Entity;
+ import org.bukkit.entity.Player;
+@@ -12,6 +14,8 @@ import org.jetbrains.annotations.Nullable;
+  */
+ public class LootContextWrapper {
+ 
++	private static final boolean HAS_CONTEXT_KEYS = Skript.classExists("io.papermc.paper.loot.LootContextKeys");
++
+ 	private @NotNull Location location;
+ 	private transient @Nullable LootContext cachedLootContext;
+ 	private @Nullable Player killer;
+@@ -31,12 +35,16 @@ public class LootContextWrapper {
+ 	 * @return the LootContext.
+ 	 */
+ 	public LootContext getContext() {
+-		if (cachedLootContext == null)
+-			cachedLootContext = new LootContext.Builder(location)
++		if (cachedLootContext == null) {
++			var builder = new LootContext.Builder(location)
+ 				.killer(killer)
+ 				.lootedEntity(entity)
+-				.luck(luck)
+-				.build();
++				.luck(luck);
++			if (HAS_CONTEXT_KEYS) {
++				builder.with(LootContextKeys.ORIGIN, location);
++			}
++			cachedLootContext = builder.build();
++		}
+ 
+ 		return cachedLootContext;
+ 	}
+diff --git a/src/main/resources/lang/default.lang b/src/main/resources/lang/default.lang
+index 4461d57..6227005 100644
+--- a/src/main/resources/lang/default.lang
++++ b/src/main/resources/lang/default.lang
+@@ -154,6 +154,9 @@ potion effect types:
+ 	# 1.21.11
+ 	breath_of_the_nautilus: breath of the nautilus
+ 
++	# 26.4
++	freezing: freezing
++
+ potion effect type categories:
+ 	beneficial: beneficial
+ 	harmful: harmful
+@@ -290,6 +293,8 @@ biomes:
+ 	sulfur_caves: sulfur caves
+ 	# 26.3
+ 	dappled_forest: dappled forest
++	# 26.4
++	ice_caves: ice caves
+ 
+ # -- Tree Types --
+ tree types:
+@@ -1094,6 +1099,12 @@ game effect:
+ 	destroy_progress: destroy progress effect
+ 	destroy_progress_with_sound: destroy progress with sound effect
+ 
++	# 26.4
++	icicle_land: icicle land sound effect
++	zombie_to_frostbite: zombie to frostbite sound effect
++	frostbite_to_zombie: frostbite to zombie sound effect
++	drowned_to_zombie: drowned to zombie sound effect
++
+ # -- Entity Effects --
+ # all patterns should include the word 'effect' or 'animation'
+ # 'effect' should be used for particles, 'sound effect' for sounds, 'animation' for model animations
+@@ -1332,6 +1343,9 @@ particle:
+ 	orange_poplar_leaves: orange poplar leaves particle¦s @a
+ 	yellow_poplar_leaves: yellow poplar leaves particle¦s @a
+ 
++	# 26.4
++	freezing: freezing particle¦s @a
++
+ # -- Teleport Flags --
+ teleport flags:
+ 	retain_open_inventory: opened inventory, open inventory, inventory
+diff --git a/src/main/resources/plugin.yml b/src/main/resources/plugin.yml
+index 89543e7..c49ea14 100644
+--- a/src/main/resources/plugin.yml
++++ b/src/main/resources/plugin.yml
+@@ -29,7 +29,7 @@ website: https://skriptlang.org
+ main: ch.njol.skript.Skript
+ 
+ version: @version@
+-api-version: 1.21.5
++api-version: 1.21.7
+ 
+ commands:
+     skript:
+diff --git a/src/test/java/org/skriptlang/skript/test/tests/syntaxes/expressions/ExprHoverListTest.java b/src/test/java/org/skriptlang/skript/test/tests/syntaxes/expressions/ExprHoverListTest.java
+deleted file mode 100644
+index 219bec8..0000000
+--- a/src/test/java/org/skriptlang/skript/test/tests/syntaxes/expressions/ExprHoverListTest.java
++++ /dev/null
+@@ -1,31 +0,0 @@
+-package org.skriptlang.skript.test.tests.syntaxes.expressions;
+-
+-import ch.njol.skript.test.runner.SkriptAsyncJUnitTest;
+-import com.destroystokyo.paper.network.StatusClient;
+-import net.kyori.adventure.text.Component;
+-import org.bukkit.Bukkit;
+-import org.easymock.EasyMock;
+-import org.junit.Test;
+-
+-import java.net.InetSocketAddress;
+-
+-public class ExprHoverListTest extends SkriptAsyncJUnitTest {
+-
+-	static {
+-		setShutdownDelay(1);
+-	}
+-
+-	@Test
+-	public void test() {
+-		StatusClient client = EasyMock.niceMock(StatusClient.class);
+-		InetSocketAddress address = new InetSocketAddress("localhost", 1103);
+-
+-		EasyMock.expect(client.getAddress()).andReturn(address);
+-		EasyMock.replay(client);
+-
+-		Bukkit.getPluginManager().callEvent(
+-			new com.destroystokyo.paper.event.server.PaperServerListPingEvent(
+-				client, Component.empty(), 3, 20, "", 766, null));
+-	}
+-
+-}
+diff --git a/src/test/java/org/skriptlang/skript/test/tests/syntaxes/expressions/ExprLootContextLooterTest.java b/src/test/java/org/skriptlang/skript/test/tests/syntaxes/expressions/ExprLootContextLooterTest.java
+index 431e307..dedbf8a 100644
+--- a/src/test/java/org/skriptlang/skript/test/tests/syntaxes/expressions/ExprLootContextLooterTest.java
++++ b/src/test/java/org/skriptlang/skript/test/tests/syntaxes/expressions/ExprLootContextLooterTest.java
+@@ -5,6 +5,7 @@ import org.bukkit.Bukkit;
+ import org.bukkit.Location;
+ import org.bukkit.entity.Player;
+ import org.bukkit.event.player.PlayerJoinEvent;
++import org.bukkit.inventory.ItemStack;
+ import org.easymock.EasyMock;
+ import org.junit.Test;
+ 
+@@ -20,6 +21,7 @@ public class ExprLootContextLooterTest extends SkriptJUnitTest {
+ 		Location location = new Location(Bukkit.getWorld("world"), 0, 0, 0);
+ 
+ 		EasyMock.expect(player.getLocation()).andReturn(location);
++		EasyMock.expect(player.getActiveItem()).andReturn(ItemStack.empty());
+ 		EasyMock.replay(player);
+ 
+ 		Bukkit.getPluginManager().callEvent(new PlayerJoinEvent(player, "ok"));
+diff --git a/src/test/skript/environments/java21/paper-1.21.5.json b/src/test/skript/environments/java21/paper-1.21.5.json
+deleted file mode 100644
+index 2723bad..0000000
+--- a/src/test/skript/environments/java21/paper-1.21.5.json
++++ /dev/null
+@@ -1,17 +0,0 @@
+-{
+-	"name": "paper-1.21.5",
+-	"resources": [
+-		{"source": "server.properties.generic", "target": "server.properties"}
+-	],
+-	"paperDownloads": [
+-		{
+-			"version": "1.21.5",
+-			"target": "paperclip.jar"
+-		}
+-	],
+-	"skriptTarget": "plugins/Skript.jar",
+-	"commandLine": [
+-		"-Dcom.mojang.eula.agree=true",
+-		"-jar", "paperclip.jar", "--nogui"
+-	]
+-}
+diff --git a/src/test/skript/junit/ExprHoverList.sk b/src/test/skript/junit/ExprHoverList.sk
+deleted file mode 100644
+index cde73ea..0000000
+--- a/src/test/skript/junit/ExprHoverList.sk
++++ /dev/null
+@@ -1,44 +0,0 @@
+-test "ExprHoverListJUnit" when running JUnit:
+-	set {_test} to "org.skriptlang.skript.test.tests.syntaxes.expressions.ExprHoverListTest"
+-
+-	set {_tests::1} to "clear hover list"
+-	set {_tests::2} to "set hover list"
+-	set {_tests::3} to "add multiple items to hover list"
+-	set {_tests::4} to "remove item from hover list"
+-	set {_tests::5} to "reset hover list"
+-
+-	ensure junit test {_test} completes {_tests::*}
+-
+-on server list ping:
+-	set {_test} to "org.skriptlang.skript.test.tests.syntaxes.expressions.ExprHoverListTest"
+-	junit test is {_test}
+-
+-	clear hover list
+-	if size of hover list is 0:
+-		complete objective "clear hover list" for {_test}
+-
+-	set hover list to "hello"
+-	if hover list is "hello":
+-		complete objective "set hover list" for {_test}
+-
+-	add "world" to hover list
+-	add "aghalfgdfalkhgj" to hover list
+-	if:
+-		size of hover list is 3
+-		hover list contains "hello"
+-		hover list contains "world"
+-		hover list contains "aghalfgdfalkhgj"
+-	then:
+-		complete objective "add multiple items to hover list" for {_test}
+-
+-	remove "aghalfgdfalkhgj" from hover list
+-	if:
+-		size of hover list is 2
+-		hover list contains "hello"
+-		hover list contains "world"
+-	then:
+-		complete objective "remove item from hover list" for {_test}
+-
+-	reset hover list
+-	if size of hover list is 0:
+-		complete objective "reset hover list" for {_test}
+diff --git a/src/test/skript/tests/syntaxes/expressions/ExprBlockSound.sk b/src/test/skript/tests/syntaxes/expressions/ExprBlockSound.sk
+index 2e22f1b..22969cb 100644
+--- a/src/test/skript/tests/syntaxes/expressions/ExprBlockSound.sk
++++ b/src/test/skript/tests/syntaxes/expressions/ExprBlockSound.sk
+@@ -3,8 +3,6 @@ test "block sounds (1.20+)":
+ 	# === SETUP ===
+ 
+ 	set {_before} to blockdata of (block at (spawn of world "world"))
+-	set {_20} to whether running minecraft "1.20"
+-	set {_empty} to "INTENTIONALLY_EMPTY" if running minecraft "1.20" else "BLOCK.STONE.PLACE"
+ 
+ 	# === TESTS ===
+ 
+@@ -22,11 +20,18 @@ test "block sounds (1.20+)":
+ 	assert place sound of {_wool::*} is "BLOCK.WOOL.PLACE" with "place sound of stone wasn't BLOCK.WOOL.PLACE"
+ 	assert step sound of {_wool::*} is "BLOCK.WOOL.STEP" with "step sound of stone wasn't BLOCK.WOOL.STEP"
+ 
+-	assert break sound of (water, lava and bubble column) is ("INTENTIONALLY_EMPTY" if {_20} is true else "BLOCK.STONE.BREAK") with "break sound of water, lava, or bubble column wasn't INTENTIONALLY_EMPTY"
+-	assert fall sound of (water, lava and bubble column) is ("INTENTIONALLY_EMPTY" if {_20} is true else "BLOCK.STONE.FALL") with "fall sound of water, lava, or bubble column wasn't INTENTIONALLY_EMPTY"
+-	assert hit sound of (water, lava and bubble column) is ("INTENTIONALLY_EMPTY" if {_20} is true else "BLOCK.STONE.HIT") with "hit sound of water, lava, or bubble column wasn't INTENTIONALLY_EMPTY"
+-	assert place sound of (water, lava and bubble column) is ("INTENTIONALLY_EMPTY" if {_20} is true else "BLOCK.STONE.PLACE") with "place sound of water, lava, or bubble column wasn't INTENTIONALLY_EMPTY"
+-	assert step sound of (water, lava and bubble column) is ("INTENTIONALLY_EMPTY" if {_20} is true else "BLOCK.STONE.STEP") with "step sound of water, lava, or bubble column wasn't INTENTIONALLY_EMPTY"
++	if running minecraft "26.4":
++		assert break sound of (water, lava and bubble column) is "block.stone.break" with "break sound of water, lava, or bubble column was set"
++		assert fall sound of (water, lava and bubble column) is "block.stone.fall" with "fall sound of water, lava, or bubble column was set"
++		assert hit sound of (water, lava and bubble column) is "block.stone.hit" with "hit sound of water, lava, or bubble column was set"
++		assert place sound of (water, lava and bubble column) is "block.stone.place" with "place sound of water, lava, or bubble column was set"
++		assert step sound of (water, lava and bubble column) is "block.stone.step" with "step sound of water, lava, or bubble column was set"
++	else:
++		assert break sound of (water, lava and bubble column) is "INTENTIONALLY_EMPTY" with "break sound of water, lava, or bubble column wasn't INTENTIONALLY_EMPTY"
++		assert fall sound of (water, lava and bubble column) is "INTENTIONALLY_EMPTY" with "fall sound of water, lava, or bubble column wasn't INTENTIONALLY_EMPTY"
++		assert hit sound of (water, lava and bubble column) is "INTENTIONALLY_EMPTY" with "hit sound of water, lava, or bubble column wasn't INTENTIONALLY_EMPTY"
++		assert place sound of (water, lava and bubble column) is "INTENTIONALLY_EMPTY" with "place sound of water, lava, or bubble column wasn't INTENTIONALLY_EMPTY"
++		assert step sound of (water, lava and bubble column) is "INTENTIONALLY_EMPTY" with "step sound of water, lava, or bubble column wasn't INTENTIONALLY_EMPTY"
+ 
+ 	assert break sound of (diamond, diamond sword and {_none}) is not set with "break sound of non-block item shouldn't be set"
+ 	assert fall sound of (diamond, diamond sword and {_none}) is not set with "fall sound of non-block item shouldn't be set"

@@ -1,0 +1,31 @@
+diff --git a/src/paper/java/me/clip/placeholderapi/replacer/ComponentReplacer.java b/src/paper/java/me/clip/placeholderapi/replacer/ComponentReplacer.java
+index cfa593b..ba4d369 100644
+--- a/src/paper/java/me/clip/placeholderapi/replacer/ComponentReplacer.java
++++ b/src/paper/java/me/clip/placeholderapi/replacer/ComponentReplacer.java
+@@ -95,18 +95,18 @@ public class ComponentReplacer {
+         final String original = ((ClickEvent.Payload.Text) payload).value();
+         final String replaced = replacer.apply(original);
+ 
+-        final ClickEvent.Action action = click.action();
+-
+-        switch (action) {
+-            case OPEN_URL:
++        // ClickEvent.Action is an enum up to adventure 4 and an ordinary class since adventure 5,
++        // so neither a switch nor its constants can be used here. The name is the same in both.
++        switch (click.action().toString()) {
++            case "open_url":
+                 return ClickEvent.openUrl(replaced);
+-            case OPEN_FILE:
++            case "open_file":
+                 return ClickEvent.openFile(replaced);
+-            case RUN_COMMAND:
++            case "run_command":
+                 return ClickEvent.runCommand(replaced);
+-            case SUGGEST_COMMAND:
++            case "suggest_command":
+                 return ClickEvent.suggestCommand(replaced);
+-            case COPY_TO_CLIPBOARD:
++            case "copy_to_clipboard":
+                 return ClickEvent.copyToClipboard(replaced);
+             default:
+                 return click;
