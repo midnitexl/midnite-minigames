@@ -13,7 +13,7 @@ Angepasste fremde Plugins (Änderungen im Ordner `quellen-26.4.1`):
 ## Einzelne Plugins
 
 - **BedWars 1.8.3:** [MidniteBedWars-1.8.3.jar herunterladen](https://github.com/midnitexl/midnite-minigames/raw/main/MidniteBedWars-1.8.3.jar)
-- **SkyWars 1.7.3:** [MidniteSkyWars-1.7.3.jar herunterladen](https://github.com/midnitexl/midnite-minigames/raw/main/MidniteSkyWars-1.7.3.jar)
+- **SkyWars 1.7.4:** [MidniteSkyWars-1.7.4.jar herunterladen](https://github.com/midnitexl/midnite-minigames/raw/main/MidniteSkyWars-1.7.4.jar)
 - **CobaltEnderite 1.7.0:** [CobaltEnderite-1.7.0.jar herunterladen](https://github.com/midnitexl/midnite-minigames/raw/main/CobaltEnderite-1.7.0.jar)
 - **ChunkAbgleich 1.0.0:** [ChunkAbgleich-1.0.0.jar herunterladen](https://github.com/midnitexl/midnite-minigames/raw/main/ChunkAbgleich-1.0.0.jar)
 
