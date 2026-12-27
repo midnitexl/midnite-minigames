@@ -16,5 +16,6 @@ Angepasste fremde Plugins (Änderungen im Ordner `quellen-26.4.1`):
 - **SkyWars 1.7.4:** [MidniteSkyWars-1.7.4.jar herunterladen](https://github.com/midnitexl/midnite-minigames/raw/main/MidniteSkyWars-1.7.4.jar)
 - **CobaltEnderite 1.7.0:** [CobaltEnderite-1.7.0.jar herunterladen](https://github.com/midnitexl/midnite-minigames/raw/main/CobaltEnderite-1.7.0.jar)
 - **ChunkAbgleich 1.0.0:** [ChunkAbgleich-1.0.0.jar herunterladen](https://github.com/midnitexl/midnite-minigames/raw/main/ChunkAbgleich-1.0.0.jar)
+- **AntiSeedCracker 5.0.0.1:** [AntiSeedCracker-5.0.0.1.jar herunterladen](https://github.com/midnitexl/midnite-minigames/raw/main/AntiSeedCracker-5.0.0.1.jar) – [AntiSeedCracker](https://modrinth.com/plugin/gQUW81Bf) 5.0.0 von SunsetRQ7_ (MIT-Lizenz), geändert: Operatoren dürfen `/seed` benutzen (`plugin.yml`: `antiseedcracker.bypass.seed` ist `default: op`)
 
 Jar in den Ordner `plugins` legen und den Server neu starten.
