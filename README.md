@@ -2,11 +2,9 @@
 
 Plugins von MidniteSMP.
 
-## Alle Plugins für Paper 26.4.1
+## Quellen für Paper 26.4.1
 
-[MidniteSMP-Plugins-26.4.1.zip herunterladen](https://github.com/midnitexl/midnite-minigames/releases/download/26.4.1/MidniteSMP-Plugins-26.4.1.zip) (77 Plugins, ohne Simple Voice Chat)
-
-Angepasste fremde Plugins in der ZIP (Änderungen im Ordner `quellen-26.4.1`):
+Angepasste fremde Plugins (Änderungen im Ordner `quellen-26.4.1`):
 
 - **Skript 2.17.2-26.4.1** (GPL-3.0): [Skript 2.17.2](https://github.com/SkriptLang/Skript/tree/2.17.2) mit den offiziellen Korrekturen für 26.4
 - **PlaceholderAPI 2.12.3** (GPL-3.0): [PlaceholderAPI](https://github.com/PlaceholderAPI/PlaceholderAPI) mit einer Korrektur für Klick-Texte
