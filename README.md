@@ -19,5 +19,6 @@ Angepasste fremde Plugins (Änderungen im Ordner `quellen-26.4.1`):
 - **AntiSeedCracker 5.0.0.1:** [AntiSeedCracker-5.0.0.1.jar herunterladen](https://github.com/midnitexl/midnite-minigames/raw/main/AntiSeedCracker-5.0.0.1.jar) – [AntiSeedCracker](https://modrinth.com/plugin/gQUW81Bf) 5.0.0 von SunsetRQ7_ (MIT-Lizenz), geändert: Operatoren dürfen `/seed` benutzen (`plugin.yml`: `antiseedcracker.bypass.seed` ist `default: op`)
 - **MidniteQuests 1.0.0:** [MidniteQuests-1.0.0.jar herunterladen](https://github.com/midnitexl/midnite-minigames/raw/main/MidniteQuests-1.0.0.jar)
 - **4Tribes 1.0.2:** [4Tribes-1.0.2.jar herunterladen](https://github.com/midnitexl/midnite-minigames/raw/main/4Tribes-1.0.2.jar), dazu die [Vorlage für das Resourcepack](https://github.com/midnitexl/midnite-minigames/raw/main/4Tribes-Resourcepack-Template.zip)
+- **MidniteEconomy 1.9.0:** [MidniteEconomy-1.9.0.jar herunterladen](https://github.com/midnitexl/midnite-minigames/raw/main/MidniteEconomy-1.9.0.jar)
 
 Jar in den Ordner `plugins` legen und den Server neu starten.
