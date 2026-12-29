@@ -22,5 +22,6 @@ Angepasste fremde Plugins (Änderungen im Ordner `quellen-26.4.1`):
 - **MidniteEconomy 1.9.0:** [MidniteEconomy-1.9.0.jar herunterladen](https://github.com/midnitexl/midnite-minigames/raw/main/MidniteEconomy-1.9.0.jar)
 - **MidniteChatGuard 1.0.0:** [MidniteChatGuard-1.0.0.jar herunterladen](https://github.com/midnitexl/midnite-minigames/raw/main/MidniteChatGuard-1.0.0.jar)
 - **PetNoCollision 1.0.0:** [PetNoCollision-1.0.0.jar herunterladen](https://github.com/midnitexl/midnite-minigames/raw/main/PetNoCollision-1.0.0.jar)
+- **Cosmetics 1.0.6:** [Cosmetics-1.0.6.jar herunterladen](https://github.com/midnitexl/midnite-minigames/raw/main/Cosmetics-1.0.6.jar)
 
 Jar in den Ordner `plugins` legen und den Server neu starten.
