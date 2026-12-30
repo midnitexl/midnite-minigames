@@ -20,6 +20,7 @@ Angepasste fremde Plugins (Änderungen im Ordner `quellen-26.4.1`):
 - **MidniteQuests 1.0.0:** [MidniteQuests-1.0.0.jar herunterladen](https://github.com/midnitexl/midnite-minigames/raw/main/MidniteQuests-1.0.0.jar)
 - **4Tribes 1.0.2:** [4Tribes-1.0.2.jar herunterladen](https://github.com/midnitexl/midnite-minigames/raw/main/4Tribes-1.0.2.jar), dazu die [Vorlage für das Resourcepack](https://github.com/midnitexl/midnite-minigames/raw/main/4Tribes-Resourcepack-Template.zip)
 - **MidniteEconomy 1.11.0:** [MidniteEconomy-1.11.0.jar herunterladen](https://github.com/midnitexl/midnite-minigames/raw/main/MidniteEconomy-1.11.0.jar)
+- **MidniteLands 1.0.8:** [MidniteLands-1.0.8.jar herunterladen](https://github.com/midnitexl/midnite-minigames/raw/main/MidniteLands-1.0.8.jar)
 - **MidniteChatGuard 1.0.0:** [MidniteChatGuard-1.0.0.jar herunterladen](https://github.com/midnitexl/midnite-minigames/raw/main/MidniteChatGuard-1.0.0.jar)
 - **PetNoCollision 1.0.0:** [PetNoCollision-1.0.0.jar herunterladen](https://github.com/midnitexl/midnite-minigames/raw/main/PetNoCollision-1.0.0.jar)
 - **Cosmetics 1.0.7:** [Cosmetics-1.0.7.jar herunterladen](https://github.com/midnitexl/midnite-minigames/raw/main/Cosmetics-1.0.7.jar)
