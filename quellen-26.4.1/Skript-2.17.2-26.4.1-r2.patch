@@ -56,6 +56,19 @@ index cd2fdfd..1d26b31 100644
  			throw Skript.exception(e, "Failed to apply component data to ItemStack");
  		}
  	}
+diff --git a/src/main/java/ch/njol/skript/events/EvtEntity.java b/src/main/java/ch/njol/skript/events/EvtEntity.java
+index bdea782..79add9b 100644
+--- a/src/main/java/ch/njol/skript/events/EvtEntity.java
++++ b/src/main/java/ch/njol/skript/events/EvtEntity.java
+@@ -59,7 +59,7 @@ public final class EvtEntity extends SkriptEvent {
+ 				}
+ 			} else {
+ 				for (final EntityData<?> d : types) {
+-					if (!LivingEntity.class.isAssignableFrom(d.getType())) {
++					if (!LivingEntity.class.isAssignableFrom(d.getType()) && d.getType() != Entity.class) {
+ 						Skript.error("The death event only works for living entities", ErrorQuality.SEMANTIC_ERROR);
+ 						return false;
+ 					}
 diff --git a/src/main/java/ch/njol/skript/expressions/ExprBlockSound.java b/src/main/java/ch/njol/skript/expressions/ExprBlockSound.java
 index 1626f15..1405e39 100644
 --- a/src/main/java/ch/njol/skript/expressions/ExprBlockSound.java
@@ -67,6 +80,20 @@ index 1626f15..1405e39 100644
  import ch.njol.skript.aliases.ItemType;
  import ch.njol.skript.bukkitutil.SoundUtils;
  import ch.njol.skript.doc.Description;
+diff --git a/src/main/java/ch/njol/skript/expressions/ExprDurability.java b/src/main/java/ch/njol/skript/expressions/ExprDurability.java
+index bb0a9b6..e5e1d71 100644
+--- a/src/main/java/ch/njol/skript/expressions/ExprDurability.java
++++ b/src/main/java/ch/njol/skript/expressions/ExprDurability.java
+@@ -81,6 +81,9 @@ public class ExprDurability extends SimplePropertyExpression<Object, Integer> {
+ 				case SET:
+ 					newAmount = change;
+ 					break;
++				case RESET:
++					newAmount = durability ? ItemUtils.getMaxDamage(itemStack) : 0;
++					break;
+ 				default:
+ 					newAmount = 0;
+ 			}
 diff --git a/src/main/java/ch/njol/skript/util/BlockStateBlock.java b/src/main/java/ch/njol/skript/util/BlockStateBlock.java
 index 7240274..dd6c777 100644
 --- a/src/main/java/ch/njol/skript/util/BlockStateBlock.java
@@ -117,6 +144,27 @@ index f491628..1373a15 100644
  	@Override
  	public @NotNull SoundGroup getBlockSoundGroup() {
  		return block.getBlockSoundGroup();
+diff --git a/src/main/java/org/skriptlang/skript/bukkit/command/custom/ScriptArgumentType.java b/src/main/java/org/skriptlang/skript/bukkit/command/custom/ScriptArgumentType.java
+index c2c79ef..24721a7 100644
+--- a/src/main/java/org/skriptlang/skript/bukkit/command/custom/ScriptArgumentType.java
++++ b/src/main/java/org/skriptlang/skript/bukkit/command/custom/ScriptArgumentType.java
+@@ -36,6 +36,7 @@ import org.jetbrains.annotations.ApiStatus;
+ import org.jetbrains.annotations.NotNull;
+ import org.jetbrains.annotations.Nullable;
+ import org.skriptlang.skript.bukkit.command.elements.structures.util.CommandSuggestionEvent.CommandSuggestion;
++import org.skriptlang.skript.bukkit.command.elements.structures.util.NativeSuggestions;
+ import org.skriptlang.skript.bukkit.command.elements.structures.util.ScriptSuggestionProvider;
+ import org.skriptlang.skript.bukkit.command.elements.structures.util.ScriptSuggestionProvider.FilteringMode;
+ import org.skriptlang.skript.bukkit.types.OfflinePlayerClassInfo;
+@@ -439,7 +440,7 @@ public class ScriptArgumentType<T> implements CustomArgumentType<Object, String>
+ 			@Override
+ 			public <S> @NotNull CompletableFuture<Suggestions> listSuggestions(@NotNull CommandContext<S> context,
+ 																			   @NotNull SuggestionsBuilder builder) {
+-				return getPlayerType().listSuggestions(context, builder);
++				return NativeSuggestions.list(getPlayerType(), context, builder);
+ 			}
+ 
+ 			@Override
 diff --git a/src/main/java/org/skriptlang/skript/bukkit/command/custom/ScriptCommandRegistrar.java b/src/main/java/org/skriptlang/skript/bukkit/command/custom/ScriptCommandRegistrar.java
 index 02854f8..0af4259 100644
 --- a/src/main/java/org/skriptlang/skript/bukkit/command/custom/ScriptCommandRegistrar.java
@@ -199,6 +247,112 @@ index 02854f8..0af4259 100644
  	/**
  	 * Utility index help topic to replace the help topic for Skript itself.
  	 */
+diff --git a/src/main/java/org/skriptlang/skript/bukkit/command/elements/structures/util/LegacyTabCompleteEventSuggestionProvider.java b/src/main/java/org/skriptlang/skript/bukkit/command/elements/structures/util/LegacyTabCompleteEventSuggestionProvider.java
+index e680be6..7ac6c77 100644
+--- a/src/main/java/org/skriptlang/skript/bukkit/command/elements/structures/util/LegacyTabCompleteEventSuggestionProvider.java
++++ b/src/main/java/org/skriptlang/skript/bukkit/command/elements/structures/util/LegacyTabCompleteEventSuggestionProvider.java
+@@ -101,9 +101,9 @@ final class LegacyTabCompleteEventSuggestionProvider {
+ 				if (argument instanceof CustomArgumentType<?, ?> customArgument &&
+ 					!(argument instanceof ScriptArgumentType.Suggesting<?>)) {
+ 					// for custom arguments that aren't our suggesting arguments, fallback to the native type
+-					return customArgument.getNativeType().listSuggestions(context, builder);
++					return NativeSuggestions.list(customArgument.getNativeType(), context, builder);
+ 				}
+-				return argument.listSuggestions(context, builder);
++				return NativeSuggestions.list(argument, context, builder);
+ 			} else {
+ 				tabCompleteEvent.getCompletions().forEach(builder::suggest);
+ 			}
+diff --git a/src/main/java/org/skriptlang/skript/bukkit/command/elements/structures/util/NativeSuggestions.java b/src/main/java/org/skriptlang/skript/bukkit/command/elements/structures/util/NativeSuggestions.java
+new file mode 100644
+index 0000000..2a3f8b9
+--- /dev/null
++++ b/src/main/java/org/skriptlang/skript/bukkit/command/elements/structures/util/NativeSuggestions.java
+@@ -0,0 +1,68 @@
++package org.skriptlang.skript.bukkit.command.elements.structures.util;
++
++import com.mojang.brigadier.arguments.ArgumentType;
++import com.mojang.brigadier.context.CommandContext;
++import com.mojang.brigadier.suggestion.Suggestions;
++import com.mojang.brigadier.suggestion.SuggestionsBuilder;
++import io.papermc.paper.command.brigadier.CommandSourceStack;
++import org.bukkit.entity.Player;
++import org.jetbrains.annotations.ApiStatus;
++import org.jetbrains.annotations.Nullable;
++
++import java.lang.reflect.Constructor;
++import java.util.concurrent.CompletableFuture;
++
++/**
++ * Obtains the suggestions of argument types that are native to the game (players, worlds, etc.).
++ * Since 26.4, those only work with the game's own suggestion context.
++ * However, suggestion providers of plugins receive a {@link CommandSourceStack}, which the arguments reject with an exception.
++ */
++@ApiStatus.Internal
++public final class NativeSuggestions {
++
++	private static final @Nullable Constructor<?> CONTEXT_CONSTRUCTOR = findConstructor();
++
++	private NativeSuggestions() { }
++
++	private static @Nullable Constructor<?> findConstructor() {
++		try {
++			for (Constructor<?> constructor : Class.forName("net.minecraft.commands.ServerPlayerSuggestionContext").getConstructors()) {
++				if (constructor.getParameterCount() == 1) {
++					return constructor;
++				}
++			}
++		} catch (ClassNotFoundException | LinkageError ignored) {
++			// not present before 26.4, where it is not needed
++		}
++		return null;
++	}
++
++	/**
++	 * @param argument The argument to obtain suggestions from.
++	 * @param context The context of the suggestion request.
++	 * @param builder The builder to add the suggestions to.
++	 * @return The suggestions of {@code argument}, or no suggestions if it is not able to provide any for the source.
++	 */
++	public static CompletableFuture<Suggestions> list(ArgumentType<?> argument, CommandContext<?> context, SuggestionsBuilder builder) {
++		try {
++			return argument.listSuggestions(context, builder);
++		} catch (UnsupportedOperationException exception) {
++			if (CONTEXT_CONSTRUCTOR == null || !(context.getSource() instanceof CommandSourceStack source)
++				|| !(source.getSender() instanceof Player player)) {
++				return Suggestions.empty();
++			}
++			try {
++				Object handle = player.getClass().getMethod("getHandle").invoke(player);
++				return argument.listSuggestions(withSource(context, CONTEXT_CONSTRUCTOR.newInstance(handle)), builder);
++			} catch (ReflectiveOperationException | IllegalArgumentException | UnsupportedOperationException ignored) {
++				return Suggestions.empty();
++			}
++		}
++	}
++
++	@SuppressWarnings("unchecked")
++	private static <S> CommandContext<S> withSource(CommandContext<S> context, Object source) {
++		return context.copyFor((S) source);
++	}
++
++}
+diff --git a/src/main/java/org/skriptlang/skript/bukkit/command/elements/structures/util/ScriptSuggestionProvider.java b/src/main/java/org/skriptlang/skript/bukkit/command/elements/structures/util/ScriptSuggestionProvider.java
+index 0e0753a..b84129e 100644
+--- a/src/main/java/org/skriptlang/skript/bukkit/command/elements/structures/util/ScriptSuggestionProvider.java
++++ b/src/main/java/org/skriptlang/skript/bukkit/command/elements/structures/util/ScriptSuggestionProvider.java
+@@ -84,9 +84,9 @@ public class ScriptSuggestionProvider {
+ 				return scriptArgument.listSuggestions(context, builder, suggestionEvent.filteringMode);
+ 			} else if (argument instanceof CustomArgumentType<?, ?> customArgument) {
+ 				// for other custom arguments, fallback to the native type
+-				return customArgument.getNativeType().listSuggestions(context, builder);
++				return NativeSuggestions.list(customArgument.getNativeType(), context, builder);
+ 			}
+-			return argument.listSuggestions(context, builder);
++			return NativeSuggestions.list(argument, context, builder);
+ 		}
+ 		for (CommandSuggestion suggestion : suggestions) {
+ 			suggest(builder, suggestion, suggestionEvent.filteringMode);
 diff --git a/src/main/java/org/skriptlang/skript/bukkit/itemcomponents/equippable/EquippableWrapper.java b/src/main/java/org/skriptlang/skript/bukkit/itemcomponents/equippable/EquippableWrapper.java
 index c71dc7a..4ca0564 100644
 --- a/src/main/java/org/skriptlang/skript/bukkit/itemcomponents/equippable/EquippableWrapper.java
@@ -608,6 +762,121 @@ index 35aa234..04c16c7 100644
  
  		return cachedLootContext;
  	}
+diff --git a/src/main/java/org/skriptlang/skript/bukkit/types/LivingEntityClassInfo.java b/src/main/java/org/skriptlang/skript/bukkit/types/LivingEntityClassInfo.java
+index 3ba1466..7424083 100644
+--- a/src/main/java/org/skriptlang/skript/bukkit/types/LivingEntityClassInfo.java
++++ b/src/main/java/org/skriptlang/skript/bukkit/types/LivingEntityClassInfo.java
+@@ -42,7 +42,7 @@ public class LivingEntityClassInfo extends ClassInfo<LivingEntity> {
+ 
+ 		// TODO: Remove 'Slime" usage in favor of 'AbstractCubeMob' when MC 26.2+ is minimum supported version.
+ 		private static final boolean CUBE_MOB_EXISTS = Skript.classExists("org.bukkit.entity.AbstractCubeMob");
+-		private static final int MAXIMUM_SLIME_SIZE = 127;
++		private static final int MAXIMUM_SLIME_SIZE = 127; // represented as 1-127 in API, 0-126 in NBT; we prefer latter
+ 		private static final int MAXIMUM_PHANTOM_SIZE = 64;
+ 
+ 		@Override
+@@ -50,9 +50,9 @@ public class LivingEntityClassInfo extends ClassInfo<LivingEntity> {
+ 			if (entity instanceof Phantom phantom) {
+ 				return phantom.getSize();
+ 			} else if (entity instanceof Slime slime) {
+-				return slime.getSize();
++				return slime.getSize() - 1;
+ 			} else if (CUBE_MOB_EXISTS && entity instanceof AbstractCubeMob cubeMob) {
+-				return cubeMob.getSize();
++				return cubeMob.getSize() - 1;
+ 			}
+ 			return null;
+ 		}
+@@ -60,7 +60,7 @@ public class LivingEntityClassInfo extends ClassInfo<LivingEntity> {
+ 		@Override
+ 		public Class<?> @Nullable [] acceptChange(ChangeMode mode) {
+ 			return switch (mode) {
+-				case ADD, REMOVE, SET -> CollectionUtils.array(Integer.class);
++				case ADD, REMOVE, SET -> CollectionUtils.array(Number.class);
+ 				case RESET -> CollectionUtils.array();
+ 				default -> null;
+ 			};
+@@ -71,21 +71,29 @@ public class LivingEntityClassInfo extends ClassInfo<LivingEntity> {
+ 			if (delta == null && mode != ChangeMode.RESET)
+ 				return;
+ 
+-			int sizeDelta = delta != null ? ((Integer) delta[0]) : 0;
++			double deltaSizeDouble = delta == null ? 0 : ((Number) delta[0]).doubleValue();
++			if (Double.isNaN(deltaSizeDouble) || Double.isInfinite(deltaSizeDouble))
++				return;
++
++			int sizeDelta = delta == null ? 0 : ((Number) delta[0]).intValue();
+ 			if (mode == ChangeMode.REMOVE)
+ 				sizeDelta = -sizeDelta;
+ 
+ 			if (entity instanceof Phantom phantom) {
+ 				phantom.setSize(getNewSize(mode, sizeDelta, phantom.getSize(), MAXIMUM_PHANTOM_SIZE));
+ 			} else if (entity instanceof Slime slime) {
++				if (mode == ChangeMode.SET)
++					sizeDelta++;
+ 				slime.setSize(getNewSize(mode, sizeDelta, slime.getSize(), MAXIMUM_SLIME_SIZE));
+ 			} else if (CUBE_MOB_EXISTS && entity instanceof AbstractCubeMob cubeMob) {
++				if (mode == ChangeMode.SET)
++					sizeDelta++;
+ 				cubeMob.setSize(getNewSize(mode, sizeDelta, cubeMob.getSize(), MAXIMUM_SLIME_SIZE));
+ 			}
+ 		}
+ 
+ 		private int getNewSize(ChangeMode mode, int delta, int current, int max) {
+-			if (mode == ChangeMode.SET)
++			if (mode == ChangeMode.SET || mode == ChangeMode.RESET)
+ 				current = 0;
+ 			return Math2.fit(0, current + delta, max);
+ 		}
+diff --git a/src/main/java/org/skriptlang/skript/lang/experiment/Experiment.java b/src/main/java/org/skriptlang/skript/lang/experiment/Experiment.java
+index 5542271..9b815cf 100644
+--- a/src/main/java/org/skriptlang/skript/lang/experiment/Experiment.java
++++ b/src/main/java/org/skriptlang/skript/lang/experiment/Experiment.java
+@@ -81,17 +81,11 @@ class ConstantExperiment implements Experiment {
+ 	ConstantExperiment(String codeName, LifeCycle phase, String... patterns) {
+ 		this.codeName = codeName;
+ 		this.phase = phase;
+-		switch (patterns.length) {
+-			case 0:
+-				this.compiledPattern = PatternCompiler.compile(codeName);
+-				break;
+-			case 1:
+-				this.compiledPattern = PatternCompiler.compile(patterns[0]);
+-				break;
+-			default:
+-				this.compiledPattern = PatternCompiler.compile(String.join("|", patterns));
+-				break;
+-		}
++		this.compiledPattern = switch (patterns.length) {
++			case 0 -> PatternCompiler.compile(codeName);
++			case 1 -> PatternCompiler.compile(patterns[0]);
++			default -> PatternCompiler.compile(String.join("|", patterns));
++		};
+ 	}
+ 
+ 	@Override
+@@ -109,11 +103,6 @@ class ConstantExperiment implements Experiment {
+ 		return compiledPattern;
+ 	}
+ 
+-	@Override
+-	public boolean matches(String text) {
+-		return codeName.equals(text);
+-	}
+-
+ 	@Override
+ 	public boolean equals(Object o) {
+ 		if (this == o) return true;
+@@ -151,4 +140,9 @@ class UnmatchedExperiment extends ConstantExperiment {
+ 		return false;
+ 	}
+ 
++	@Override
++	public boolean matches(String text) {
++		return codeName().equals(text);
++	}
++
+ }
 diff --git a/src/main/resources/lang/default.lang b/src/main/resources/lang/default.lang
 index 4461d57..6227005 100644
 --- a/src/main/resources/lang/default.lang
@@ -667,6 +936,45 @@ index 89543e7..c49ea14 100644
  
  commands:
      skript:
+diff --git a/src/test/java/org/skriptlang/skript/test/tests/syntaxes/events/EvtEntityTest.java b/src/test/java/org/skriptlang/skript/test/tests/syntaxes/events/EvtEntityTest.java
+new file mode 100644
+index 0000000..fb5a2f9
+--- /dev/null
++++ b/src/test/java/org/skriptlang/skript/test/tests/syntaxes/events/EvtEntityTest.java
+@@ -0,0 +1,33 @@
++package org.skriptlang.skript.test.tests.syntaxes.events;
++
++import ch.njol.skript.test.runner.SkriptJUnitTest;
++import org.bukkit.entity.EntityType;
++import org.bukkit.entity.Sheep;
++import org.junit.After;
++import org.junit.Before;
++import org.junit.Test;
++
++public class EvtEntityTest extends SkriptJUnitTest {
++
++	static {
++		setShutdownDelay(1);
++	}
++
++	private Sheep sheep;
++
++	@Before
++	public void before() {
++		sheep = spawnTestEntity(EntityType.SHEEP);
++	}
++
++	@After
++	public void after() {
++		sheep.remove();
++	}
++
++	@Test
++	public void test() {
++		sheep.setHealth(0);
++	}
++
++}
 diff --git a/src/test/java/org/skriptlang/skript/test/tests/syntaxes/expressions/ExprHoverListTest.java b/src/test/java/org/skriptlang/skript/test/tests/syntaxes/expressions/ExprHoverListTest.java
 deleted file mode 100644
 index 219bec8..0000000
@@ -747,6 +1055,28 @@ index 2723bad..0000000
 -		"-jar", "paperclip.jar", "--nogui"
 -	]
 -}
+diff --git a/src/test/skript/junit/EvtEntity.sk b/src/test/skript/junit/EvtEntity.sk
+new file mode 100644
+index 0000000..74ffe39
+--- /dev/null
++++ b/src/test/skript/junit/EvtEntity.sk
+@@ -0,0 +1,16 @@
++test "EvtEntityJUnit" when running JUnit:
++	set {_tests::1} to "generic - entity death fires"
++	set {_tests::2} to "specific - entity death fires"
++	ensure junit test "org.skriptlang.skript.test.tests.syntaxes.events.EvtEntityTest" completes {_tests::*}
++
++on death of an entity:
++	set {_test} to "org.skriptlang.skript.test.tests.syntaxes.events.EvtEntityTest"
++	junit test is {_test}
++	if victim is a sheep:
++		complete objective "generic - entity death fires" for {_test}
++
++on death of a sheep:
++	set {_test} to "org.skriptlang.skript.test.tests.syntaxes.events.EvtEntityTest"
++	junit test is {_test}
++	if victim is a sheep:
++		complete objective "specific - entity death fires" for {_test}
 diff --git a/src/test/skript/junit/ExprHoverList.sk b/src/test/skript/junit/ExprHoverList.sk
 deleted file mode 100644
 index cde73ea..0000000
@@ -834,3 +1164,201 @@ index 2e22f1b..22969cb 100644
  
  	assert break sound of (diamond, diamond sword and {_none}) is not set with "break sound of non-block item shouldn't be set"
  	assert fall sound of (diamond, diamond sword and {_none}) is not set with "fall sound of non-block item shouldn't be set"
+diff --git a/src/test/skript/tests/syntaxes/expressions/ExprDurability.sk b/src/test/skript/tests/syntaxes/expressions/ExprDurability.sk
+index 3935ad8..c421a92 100644
+--- a/src/test/skript/tests/syntaxes/expressions/ExprDurability.sk
++++ b/src/test/skript/tests/syntaxes/expressions/ExprDurability.sk
+@@ -27,3 +27,10 @@ test "durability - custom" when running minecraft "1.20.5":
+ 	set max durability of {_i} to 1000
+ 	damage {_i} by 1
+ 	assert durability of {_i} = 999 with "durability of iron sword should be 999"
++
++test "durability - reset":
++	set {_i} to an iron sword
++	set {_max} to max durability of {_i}
++	set damage of {_i} to 1
++	reset durability of {_i}
++	assert durability of {_i} is {_max} with "durability of item should be max after resetting"
+diff --git a/src/test/skript/tests/syntaxes/expressions/ExprEntitySize.sk b/src/test/skript/tests/syntaxes/expressions/ExprEntitySize.sk
+index 9540205..120489c 100644
+--- a/src/test/skript/tests/syntaxes/expressions/ExprEntitySize.sk
++++ b/src/test/skript/tests/syntaxes/expressions/ExprEntitySize.sk
+@@ -6,57 +6,57 @@ test "ExprEntitySize - Slimes":
+ 		set {_entity} to entity
+ 
+ 	# Changer - Set
+-	set entity size of {_entity} to 5
+-	assert entity size of {_entity} is 5
++	set size of {_entity} to 5
++	assert size of {_entity} is 5
+ 
+-	set entity size of {_entity} to nan value
+-	assert entity size of {_entity} is 5
++	set size of {_entity} to nan value
++	assert size of {_entity} is 5
+ 
+-	set entity size of {_entity} to infinity value
+-	assert entity size of {_entity} is 5
++	set size of {_entity} to infinity value
++	assert size of {_entity} is 5
+ 
+-	set entity size of {_entity} to -5
+-	assert entity size of {_entity} is 0
++	set size of {_entity} to -5
++	assert size of {_entity} is 0
+ 
+ 	# Changer - Add
+-	add 10 to entity size of {_entity}
+-	assert entity size of {_entity} is 10
++	add 10 to size of {_entity}
++	assert size of {_entity} is 10
+ 
+-	add -5 to entity size of {_entity}
+-	assert entity size of {_entity} is 5
++	add -5 to size of {_entity}
++	assert size of {_entity} is 5
+ 
+-	add 5000000000 to entity size of {_entity}
+-	assert entity size of {_entity} is 126
++	add 5000000000 to size of {_entity}
++	assert size of {_entity} is 126
+ 
+-	add nan value to entity size of {_entity}
+-	assert entity size of {_entity} is 126
++	add nan value to size of {_entity}
++	assert size of {_entity} is 126
+ 
+-	add infinity value to entity size of {_entity}
+-	assert entity size of {_entity} is 126
++	add infinity value to size of {_entity}
++	assert size of {_entity} is 126
+ 
+ 	# Changer - Remove
+-	remove 100 from entity size of {_entity}
+-	assert entity size of {_entity} is 26
++	remove 100 from size of {_entity}
++	assert size of {_entity} is 26
+ 
+-	remove -10 from entity size of {_entity}
+-	assert entity size of {_entity} is 36
++	remove -10 from size of {_entity}
++	assert size of {_entity} is 36
+ 
+-	remove nan value from entity size of {_entity}
+-	assert entity size of {_entity} is 36
++	remove nan value from size of {_entity}
++	assert size of {_entity} is 36
+ 
+-	remove infinity value from entity size of {_entity}
+-	assert entity size of {_entity} is 36
++	remove infinity value from size of {_entity}
++	assert size of {_entity} is 36
+ 
+-	remove 100 from entity size of {_entity}
+-	assert entity size of {_entity} is 0
++	remove 100 from size of {_entity}
++	assert size of {_entity} is 0
+ 
+ 	# Changer - Reset
+ 
+-	add 3 to entity size of {_entity}
+-	assert entity size of {_entity} is 3
++	add 3 to size of {_entity}
++	assert size of {_entity} is 3
+ 
+-	reset entity size of {_entity}
+-	assert entity size of {_entity} is 0
++	reset size of {_entity}
++	assert size of {_entity} is 0
+ 
+ 	# Cleanup
+ 	delete entity within {_entity}
+@@ -66,56 +66,56 @@ test "ExprEntitySize - Phantoms":
+ 		make entity invulnerable
+ 		set {_entity} to entity
+ 
+-	set entity size of {_entity} to 5
+-	assert entity size of {_entity} is 5
++	set size of {_entity} to 5
++	assert size of {_entity} is 5
+ 
+-	set entity size of {_entity} to nan value
+-	assert entity size of {_entity} is 5
++	set size of {_entity} to nan value
++	assert size of {_entity} is 5
+ 
+-	set entity size of {_entity} to infinity value
+-	assert entity size of {_entity} is 5
++	set size of {_entity} to infinity value
++	assert size of {_entity} is 5
+ 
+-	set entity size of {_entity} to -5
+-	assert entity size of {_entity} is 0
++	set size of {_entity} to -5
++	assert size of {_entity} is 0
+ 
+ 	# Changer - Add
+-	add 10 to entity size of {_entity}
+-	assert entity size of {_entity} is 10
++	add 10 to size of {_entity}
++	assert size of {_entity} is 10
+ 
+-	add -5 to entity size of {_entity}
+-	assert entity size of {_entity} is 5
++	add -5 to size of {_entity}
++	assert size of {_entity} is 5
+ 
+-	add 5000000000 to entity size of {_entity}
+-	assert entity size of {_entity} is 64
++	add 5000000000 to size of {_entity}
++	assert size of {_entity} is 64
+ 
+-	add nan value to entity size of {_entity}
+-	assert entity size of {_entity} is 64
++	add nan value to size of {_entity}
++	assert size of {_entity} is 64
+ 
+-	add infinity value to entity size of {_entity}
+-	assert entity size of {_entity} is 64
++	add infinity value to size of {_entity}
++	assert size of {_entity} is 64
+ 
+ 	# Changer - Remove
+-	remove 40 from entity size of {_entity}
+-	assert entity size of {_entity} is 24
++	remove 40 from size of {_entity}
++	assert size of {_entity} is 24
+ 
+-	remove -10 from entity size of {_entity}
+-	assert entity size of {_entity} is 34
++	remove -10 from size of {_entity}
++	assert size of {_entity} is 34
+ 
+-	remove nan value from entity size of {_entity}
+-	assert entity size of {_entity} is 34
++	remove nan value from size of {_entity}
++	assert size of {_entity} is 34
+ 
+-	remove infinity value from entity size of {_entity}
+-	assert entity size of {_entity} is 34
++	remove infinity value from size of {_entity}
++	assert size of {_entity} is 34
+ 
+-	remove 100 from entity size of {_entity}
+-	assert entity size of {_entity} is 0
++	remove 100 from size of {_entity}
++	assert size of {_entity} is 0
+ 
+ 	# Changer - Reset
+-	add 3 to entity size of {_entity}
+-	assert entity size of {_entity} is 3
++	add 3 to size of {_entity}
++	assert size of {_entity} is 3
+ 
+-	reset entity size of {_entity}
+-	assert entity size of {_entity} is 0
++	reset size of {_entity}
++	assert size of {_entity} is 0
+ 
+ 	# Cleanup
+ 	delete entity within {_entity}
